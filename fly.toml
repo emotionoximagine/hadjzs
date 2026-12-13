@@ -1,0 +1,48 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# fly.toml app configuration file generated for atlas-rs on 2024-05-07T01:53:20-04:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'atlas-rs'
+primary_region = 'yyz'
+
+[build]
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    # The first start on an empty volume downloads the database before serving
+    grace_period = "30s"
+
+[[vm]]
+  size = 'shared-cpu-1x'
+
+[env]
+  SWAGGER_UI_ENABLED = "true"
+  DB_UPDATE_INTERVAL_SECONDS = "259200"
+  DB_REMOVE_OLD_VERSIONS = "true"
+  METRICS_ENABLED = "true"
+  METRICS_PORT = "9090"
+
+# Fly's managed Prometheus scrapes this port over the private network every 15 s.
+# It is not in http_service, so it cannot be reached from the internet. The
+# metrics show in Fly's managed Grafana at https://fly-metrics.net.
+[metrics]
+  port = 9090
+  path = "/metrics"
+
+[mounts]
+  source = "atlas_db_data"
+  destination = "/opt/atlas/db/"
+  initial_size = "2gb"
